@@ -568,6 +568,7 @@ class AppStore extends ChangeNotifier {
     examTypes.addAll(const [
       ExamType(id: 1, examName: 'Professional'),
       ExamType(id: 2, examName: 'Sub-Professional'),
+      ExamType(id: 3, examName: 'Fire Officer 1'),
     ]);
 
     examAreas.addAll(const [
@@ -580,6 +581,11 @@ class AppStore extends ChangeNotifier {
       ExamArea(id: 7, examTypeId: 2, areaName: 'Numerical Ability'),
       ExamArea(id: 8, examTypeId: 2, areaName: 'General Information'),
       ExamArea(id: 9, examTypeId: 2, areaName: 'Clerical Operations'),
+      ExamArea(id: 10, examTypeId: 3, areaName: 'General Ability'),
+      ExamArea(id: 11, examTypeId: 3, areaName: 'Fire Science'),
+      ExamArea(id: 12, examTypeId: 3, areaName: 'Fire Prevention'),
+      ExamArea(id: 13, examTypeId: 3, areaName: 'Emergency Response'),
+      ExamArea(id: 14, examTypeId: 3, areaName: 'BFP Operations'),
     ]);
 
     examSubAreas.addAll(const [
@@ -627,6 +633,36 @@ class AppStore extends ChangeNotifier {
         id: 37,
         areaId: 9,
         subAreaName: 'Following written instructions',
+      ),
+      ExamSubArea(id: 38, areaId: 10, subAreaName: 'Verbal reasoning'),
+      ExamSubArea(id: 39, areaId: 10, subAreaName: 'Numerical reasoning'),
+      ExamSubArea(id: 40, areaId: 10, subAreaName: 'Analytical reasoning'),
+      ExamSubArea(id: 41, areaId: 11, subAreaName: 'Fire behavior'),
+      ExamSubArea(id: 42, areaId: 11, subAreaName: 'Fire chemistry'),
+      ExamSubArea(id: 43, areaId: 11, subAreaName: 'Tools, equipment, and PPE'),
+      ExamSubArea(id: 44, areaId: 11, subAreaName: 'Suppression tactics'),
+      ExamSubArea(id: 45, areaId: 12, subAreaName: 'Inspection and prevention'),
+      ExamSubArea(id: 46, areaId: 12, subAreaName: 'Fire safety codes'),
+      ExamSubArea(id: 47, areaId: 12, subAreaName: 'Fire investigation'),
+      ExamSubArea(id: 48, areaId: 12, subAreaName: 'Hazardous materials'),
+      ExamSubArea(
+        id: 49,
+        areaId: 13,
+        subAreaName: 'First aid and basic life support',
+      ),
+      ExamSubArea(id: 50, areaId: 13, subAreaName: 'Search and rescue'),
+      ExamSubArea(id: 51, areaId: 13, subAreaName: 'Incident command'),
+      ExamSubArea(id: 52, areaId: 13, subAreaName: 'Disaster response'),
+      ExamSubArea(
+        id: 53,
+        areaId: 14,
+        subAreaName: 'BFP organization and mandate',
+      ),
+      ExamSubArea(id: 54, areaId: 14, subAreaName: 'Professional ethics'),
+      ExamSubArea(
+        id: 55,
+        areaId: 14,
+        subAreaName: 'Reports and station operations',
       ),
     ]);
 
@@ -1746,9 +1782,12 @@ class UserDashboardScreen extends StatefulWidget {
 }
 
 class _UserDashboardScreenState extends State<UserDashboardScreen> {
+  static const List<int> _quizLengths = [50, 100];
+
   int? _overallExamTypeId;
   int? _areaId;
   int? _subAreaId;
+  int _questionLimit = _quizLengths.first;
 
   void _startOverall() {
     if (_overallExamTypeId == null) {
@@ -1799,6 +1838,7 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
       examTypeId: examTypeId,
       areaId: areaId,
       subAreaId: subAreaId,
+      limit: _questionLimit,
     );
     if (list.isEmpty) {
       _showSnack('No questions available for this selected coverage yet.');
@@ -1901,6 +1941,36 @@ class _UserDashboardScreenState extends State<UserDashboardScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Wrap(
+                spacing: 14,
+                runSpacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Quiz length',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  SegmentedButton<int>(
+                    segments: _quizLengths
+                        .map(
+                          (count) => ButtonSegment<int>(
+                            value: count,
+                            label: Text('$count items'),
+                          ),
+                        )
+                        .toList(),
+                    selected: {_questionLimit},
+                    onSelectionChanged: (selection) {
+                      setState(() => _questionLimit = selection.first);
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
           const _SectionTitle(title: 'Popular games', accent: 'HOT'),
@@ -2224,8 +2294,8 @@ class _QuizScreenState extends State<QuizScreen> {
                   const SizedBox(height: 6),
                   Text('Coverage: $coverage'),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Each question has 60 seconds. If time runs out, it will move to the next question and count unanswered item as wrong.',
+                  Text(
+                    'This round has ${widget.questions.length} items. Each question has 60 seconds. If time runs out, it will move to the next question and count unanswered item as wrong.',
                   ),
                 ],
               ),

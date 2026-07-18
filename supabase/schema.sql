@@ -633,7 +633,8 @@ grant execute on function public.set_profile_status(bigint, text) to authenticat
 
 insert into public.exam_types (id, exam_name) values
   (1, 'Professional'),
-  (2, 'Sub-Professional')
+  (2, 'Sub-Professional'),
+  (3, 'Fire Officer 1')
 on conflict (id) do update set exam_name = excluded.exam_name;
 
 insert into public.exam_areas (id, exam_type_id, area_name) values
@@ -645,7 +646,12 @@ insert into public.exam_areas (id, exam_type_id, area_name) values
   (6, 2, 'Verbal Ability'),
   (7, 2, 'Numerical Ability'),
   (8, 2, 'General Information'),
-  (9, 2, 'Clerical Operations')
+  (9, 2, 'Clerical Operations'),
+  (10, 3, 'General Ability'),
+  (11, 3, 'Fire Science'),
+  (12, 3, 'Fire Prevention'),
+  (13, 3, 'Emergency Response'),
+  (14, 3, 'BFP Operations')
 on conflict (id) do update set exam_type_id = excluded.exam_type_id, area_name = excluded.area_name;
 
 insert into public.exam_sub_areas (id, area_id, sub_area_name) values
@@ -667,7 +673,16 @@ insert into public.exam_sub_areas (id, area_id, sub_area_name) values
   (31, 8, 'History'), (32, 8, 'Current events'),
   (33, 8, 'Science and environment'), (34, 9, 'Filing'),
   (35, 9, 'Indexing'), (36, 9, 'Office practices'),
-  (37, 9, 'Following written instructions')
+  (37, 9, 'Following written instructions'),
+  (38, 10, 'Verbal reasoning'), (39, 10, 'Numerical reasoning'),
+  (40, 10, 'Analytical reasoning'), (41, 11, 'Fire behavior'),
+  (42, 11, 'Fire chemistry'), (43, 11, 'Tools, equipment, and PPE'),
+  (44, 11, 'Suppression tactics'), (45, 12, 'Inspection and prevention'),
+  (46, 12, 'Fire safety codes'), (47, 12, 'Fire investigation'),
+  (48, 12, 'Hazardous materials'), (49, 13, 'First aid and basic life support'),
+  (50, 13, 'Search and rescue'), (51, 13, 'Incident command'),
+  (52, 13, 'Disaster response'), (53, 14, 'BFP organization and mandate'),
+  (54, 14, 'Professional ethics'), (55, 14, 'Reports and station operations')
 on conflict (id) do update set area_id = excluded.area_id, sub_area_name = excluded.sub_area_name;
 
 insert into public.questions (

@@ -92,8 +92,8 @@ where username = 'cmkhel';
 
 - Supabase Auth username-based login and registration
 - Administrator approval or rejection for new registrations
-- Professional and Sub-Professional quiz levels
-- Overall, area, and specific-topic quizzes
+- Professional, Sub-Professional, and Fire Officer 1 quiz levels
+- Overall, area, and specific-topic quizzes with 50-item or 100-item rounds
 - Timed questions, result review, and progress analytics
 - Admin question management and user-result reporting
 - Supabase persistence with Row Level Security
