@@ -177,8 +177,8 @@ class Question {
   Question({
     required this.id,
     required this.examTypeId,
-    required this.areaId,
-    required this.subAreaId,
+    this.areaId,
+    this.subAreaId,
     required this.questionText,
     required this.optionA,
     required this.optionB,
@@ -191,8 +191,8 @@ class Question {
 
   final int id;
   final int examTypeId;
-  final int areaId;
-  final int subAreaId;
+  final int? areaId;
+  final int? subAreaId;
   final String questionText;
   final String optionA;
   final String optionB;
@@ -488,8 +488,8 @@ class AppStore extends ChangeNotifier {
     return Question(
       id: _int(row['id']),
       examTypeId: _int(row['exam_type_id']),
-      areaId: _int(row['area_id']),
-      subAreaId: _int(row['sub_area_id']),
+      areaId: _nullableInt(row['area_id']),
+      subAreaId: _nullableInt(row['sub_area_id']),
       questionText: row['question_text'] as String,
       optionA: row['option_a'] as String,
       optionB: row['option_b'] as String,
@@ -967,10 +967,11 @@ class AppStore extends ChangeNotifier {
 
   ExamType? examTypeById(int id) =>
       examTypes.where((item) => item.id == id).firstOrNull;
-  ExamArea? areaById(int id) =>
-      examAreas.where((item) => item.id == id).firstOrNull;
-  ExamSubArea? subAreaById(int id) =>
-      examSubAreas.where((item) => item.id == id).firstOrNull;
+  ExamArea? areaById(int? id) =>
+      id == null ? null : examAreas.where((item) => item.id == id).firstOrNull;
+  ExamSubArea? subAreaById(int? id) => id == null
+      ? null
+      : examSubAreas.where((item) => item.id == id).firstOrNull;
   Question? questionById(int id) =>
       questions.where((item) => item.id == id).firstOrNull;
   AppUser? userById(int id) => users.where((item) => item.id == id).firstOrNull;
@@ -1004,9 +1005,11 @@ class AppStore extends ChangeNotifier {
   }
 
   String questionCoverage(Question question) {
-    final area = areaById(question.areaId)?.areaName ?? 'Area';
-    final sub =
-        subAreaById(question.subAreaId)?.subAreaName ?? 'Specific Field';
+    final area = areaById(question.areaId)?.areaName;
+    final sub = subAreaById(question.subAreaId)?.subAreaName;
+    if (area == null && sub == null) return 'Uncategorized';
+    if (area == null) return sub!;
+    if (sub == null) return area;
     return '$area - $sub';
   }
 
@@ -1172,7 +1175,7 @@ class AppStore extends ChangeNotifier {
         final question = questionById(answer.questionId);
         if (question == null) continue;
         final exam = examTypeById(question.examTypeId)?.examName ?? 'Exam';
-        final area = areaById(question.areaId)?.areaName ?? 'Area';
+        final area = areaById(question.areaId)?.areaName ?? 'Uncategorized';
         final key = '${question.examTypeId}_${question.areaId}';
         buckets.putIfAbsent(
           key,
@@ -1197,8 +1200,9 @@ class AppStore extends ChangeNotifier {
       for (final answer in attempt.answers) {
         final question = questionById(answer.questionId);
         if (question == null) continue;
+        if (question.subAreaId == null) continue;
         final exam = examTypeById(question.examTypeId)?.examName ?? 'Exam';
-        final area = areaById(question.areaId)?.areaName ?? 'Area';
+        final area = areaById(question.areaId)?.areaName ?? 'Uncategorized';
         final subArea =
             subAreaById(question.subAreaId)?.subAreaName ?? 'Specific Field';
         final key =
@@ -3290,10 +3294,8 @@ class _ManageQuestionsScreenState extends State<ManageQuestionsScreen> {
             ...filtered.map((question) {
               final exam =
                   store.examTypeById(question.examTypeId)?.examName ?? 'Exam';
-              final area = store.areaById(question.areaId)?.areaName ?? 'Area';
-              final sub =
-                  store.subAreaById(question.subAreaId)?.subAreaName ??
-                  'Specific Field';
+              final area = store.areaById(question.areaId)?.areaName;
+              final sub = store.subAreaById(question.subAreaId)?.subAreaName;
               return Card(
                 child: Padding(
                   padding: const EdgeInsets.all(18),
@@ -3305,8 +3307,12 @@ class _ManageQuestionsScreenState extends State<ManageQuestionsScreen> {
                         runSpacing: 8,
                         children: [
                           Chip(label: Text(exam)),
-                          Chip(label: Text(area)),
-                          Chip(label: Text(sub)),
+                          if (area == null && sub == null)
+                            const Chip(label: Text('Uncategorized'))
+                          else ...[
+                            if (area != null) Chip(label: Text(area)),
+                            if (sub != null) Chip(label: Text(sub)),
+                          ],
                           Chip(
                             label: Text('Correct: ${question.correctAnswer}'),
                           ),
@@ -3410,6 +3416,11 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
   String? _correctAnswer;
 
   bool get isEditing => widget.question != null;
+  bool _usesOptionalCoverage(AppStore store) {
+    final examTypeId = _examTypeId;
+    return examTypeId != null &&
+        store.examTypeById(examTypeId)?.examName == 'Fire Officer 1';
+  }
 
   @override
   void initState() {
@@ -3441,10 +3452,11 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
   }
 
   Future<void> _save() async {
+    final store = AppScope.of(context);
+    final coverageRequired = !_usesOptionalCoverage(store);
     if (!_formKey.currentState!.validate()) return;
     if (_examTypeId == null ||
-        _areaId == null ||
-        _subAreaId == null ||
+        (coverageRequired && (_areaId == null || _subAreaId == null)) ||
         _correctAnswer == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please complete all required fields.')),
@@ -3452,12 +3464,11 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
       return;
     }
 
-    final store = AppScope.of(context);
     final question = Question(
       id: widget.question?.id ?? 0,
       examTypeId: _examTypeId!,
-      areaId: _areaId!,
-      subAreaId: _subAreaId!,
+      areaId: _areaId,
+      subAreaId: _subAreaId,
       questionText: _question.text.trim(),
       optionA: _optionA.text.trim(),
       optionB: _optionB.text.trim(),
@@ -3498,6 +3509,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     final subAreas = _areaId == null
         ? <ExamSubArea>[]
         : store.subAreasForArea(_areaId!);
+    final coverageRequired = !_usesOptionalCoverage(store);
 
     return AppScaffold(
       title: isEditing ? 'Edit Question' : 'Add Question',
@@ -3519,8 +3531,10 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Select the exam type, main area, and specific sub-area before typing the question.',
+                    Text(
+                      coverageRequired
+                          ? 'Select the exam type, main area, and specific sub-area before typing the question.'
+                          : 'Select the exam type before typing the question. Area and specific field are optional for Fire Officer 1.',
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
@@ -3556,8 +3570,9 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                             ),
                           )
                           .toList(),
-                      validator: (value) =>
-                          value == null ? 'Area is required.' : null,
+                      validator: (value) => coverageRequired && value == null
+                          ? 'Area is required.'
+                          : null,
                       onChanged: (value) => setState(() {
                         _areaId = value;
                         _subAreaId = null;
@@ -3577,8 +3592,9 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                             ),
                           )
                           .toList(),
-                      validator: (value) =>
-                          value == null ? 'Specific field is required.' : null,
+                      validator: (value) => coverageRequired && value == null
+                          ? 'Specific field is required.'
+                          : null,
                       onChanged: (value) => setState(() => _subAreaId = value),
                     ),
                     const SizedBox(height: 12),
